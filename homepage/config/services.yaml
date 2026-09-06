@@ -1,13 +1,13 @@
 - Agent Brain:
     - Graphiti MCP:
         icon: mdi-brain
-        href: https://agent-brain-01.tail8cb9b0.ts.net:8443
+        href: https://management-1.tail8cb9b0.ts.net:8443
         description: Knowledge graph MCP - tailnet only
         server: local-docker
         container: agent-brain-graphiti-1
     - Claude Chat MCP:
         icon: mdi-message-processing
-        href: https://agent-brain-01.tail8cb9b0.ts.net
+        href: https://management-1.tail8cb9b0.ts.net
         description: PUBLIC via Tailscale Funnel
         server: local-docker
         container: agent-brain-claude-chat-1
