@@ -69,6 +69,8 @@ services:
     volumes:
       - /var/lib/authentik/data:/data
       - /var/lib/authentik/custom-templates:/templates
+      # Declarative config. Applied on startup; see blueprints/ and README.
+      - ./blueprints:/blueprints/custom:ro
 
   worker:
     image: ghcr.io/goauthentik/server:2026.8.1
@@ -88,6 +90,8 @@ services:
       - /var/lib/authentik/data:/data
       - /var/lib/authentik/certs:/certs
       - /var/lib/authentik/custom-templates:/templates
+      # Declarative config. Applied on startup; see blueprints/ and README.
+      - ./blueprints:/blueprints/custom:ro
 
 volumes:
   database:

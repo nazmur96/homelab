@@ -1,0 +1,90 @@
+# AWS SAML federation, as a blueprint.
+#
+# Why this file exists: everything below was first created by clicking/API, at
+# which point it lived only in Authentik's Postgres database. That is the same
+# invisible-state problem as `tailscale serve` config and hand-edited compose
+# files. Authentik applies this on startup and makes reality match it, so a
+# rebuilt Authentik recreates the AWS integration without anyone remembering.
+#
+# `identifiers` is a find-or-create key: applying this against an instance that
+# already has these objects adopts them rather than duplicating.
+#
+# The AWS half is NOT here -- the IAM SAML provider and the AuthentikAdmin role
+# live in AWS account 750702271569 and were created with the CLI. Terraform is
+# the eventual home for those; see ../README.md.
+version: 1
+metadata:
+  name: aws-saml-federation
+  labels:
+    blueprints.goauthentik.io/description: >-
+      SAML federation into AWS account 750702271569 as role AuthentikAdmin.
+
+entries:
+  # AWS reads exactly these three attributes out of the SAML assertion.
+  - id: mapping-role
+    model: authentik_providers_saml.samlpropertymapping
+    identifiers:
+      name: AWS Role
+    attrs:
+      saml_name: https://aws.amazon.com/SAML/Attributes/Role
+      # Format is "<role ARN>,<identity provider ARN>" -- both, comma-separated,
+      # in that order. AWS rejects the assertion if either is wrong.
+      expression: |
+        return "arn:aws:iam::750702271569:role/AuthentikAdmin,arn:aws:iam::750702271569:saml-provider/authentik"
+
+  - id: mapping-session-name
+    model: authentik_providers_saml.samlpropertymapping
+    identifiers:
+      name: AWS RoleSessionName
+    attrs:
+      saml_name: https://aws.amazon.com/SAML/Attributes/RoleSessionName
+      # What the session is called in CloudTrail. Using the username means AWS
+      # audit logs name a person rather than a shared role.
+      expression: |
+        return request.user.username
+
+  - id: mapping-session-duration
+    model: authentik_providers_saml.samlpropertymapping
+    identifiers:
+      name: AWS SessionDuration
+    attrs:
+      saml_name: https://aws.amazon.com/SAML/Attributes/SessionDuration
+      # Must not exceed the role's MaxSessionDuration (3600s as created).
+      expression: |
+        return "3600"
+
+  - id: provider-aws
+    model: authentik_providers_saml.samlprovider
+    identifiers:
+      name: AWS
+    attrs:
+      authorization_flow:
+        !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow:
+        !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      # Fixed by AWS -- do not change either of these.
+      acs_url: https://signin.aws.amazon.com/saml
+      audience: urn:amazon:webservices
+      sp_binding: post
+      signing_kp:
+        !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+      sign_assertion: true
+      sign_response: false
+      digest_algorithm: http://www.w3.org/2001/04/xmlenc#sha256
+      signature_algorithm: http://www.w3.org/2001/04/xmldsig-more#rsa-sha256
+      # NOTE: `issuer` is deliberately left unset. Authentik derives it as
+      # .../application/saml/aws/metadata/ and that exact value is baked into
+      # the metadata AWS already stored. Setting it here would break the trust.
+      property_mappings:
+        - !KeyOf mapping-role
+        - !KeyOf mapping-session-name
+        - !KeyOf mapping-session-duration
+
+  - model: authentik_core.application
+    identifiers:
+      slug: aws
+    attrs:
+      name: AWS
+      provider: !KeyOf provider-aws
+      meta_publisher: Amazon Web Services
+      meta_description: Console access to account 750702271569 as AuthentikAdmin.
