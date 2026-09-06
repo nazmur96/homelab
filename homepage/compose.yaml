@@ -20,11 +20,19 @@ services:
       # Homepage refuses requests whose Host header is not listed here.
       # This is the hostname the BROWSER uses, so it is the MagicDNS name.
       HOMEPAGE_ALLOWED_HOSTS: "management-1.tail8cb9b0.ts.net:3001,management-1.tail8cb9b0.ts.net,localhost:3001"
-    ports:
-      - "127.0.0.1:3001:3000"
+    # No published port any more: Caddy owns 127.0.0.1:3001 and is the ONLY
+    # route to Homepage. Reaching it directly is now impossible from outside
+    # the docker network, which is the point of putting a guard in front.
+    networks:
+      edge:
+        aliases: [homepage]
     volumes:
       # Not :ro -- Homepage writes its logs under config/.
       - ./config:/app/config
       # Read-only, but still grants broad visibility into the Docker daemon.
       # Hardening step for later: put a socket-proxy in front of this.
       - /var/run/docker.sock:/var/run/docker.sock:ro
+
+networks:
+  edge:
+    external: true

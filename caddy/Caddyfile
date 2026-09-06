@@ -1,0 +1,38 @@
+# Caddy sits between tailscale serve and the apps, and adds the one thing
+# tailscale serve cannot do: pause a request and ask Authentik whether the
+# visitor is allowed through.
+#
+# TLS is deliberately OFF here. tailscale serve already terminates HTTPS with a
+# real Let's Encrypt cert; Caddy speaks plain HTTP on the private docker
+# network behind it. Two things trying to own certificates is the same class of
+# bug as two things owning DNS.
+{
+	auto_https off
+	admin off
+}
+
+:8080 {
+	# Homepage. Reached from outside as https://management-1...:3001, which
+	# tailscale serve forwards to 127.0.0.1:3001 -> this listener.
+
+	# The outpost's own endpoints must reach authentik UNAUTHENTICATED --
+	# this is the login redirect and the callback that sets the session
+	# cookie. If this block is missing or ordered after the catch-all, the
+	# login loop never completes. It MUST come first.
+	handle /outpost.goauthentik.io/* {
+		reverse_proxy http://authentik-server:9000
+	}
+
+	handle {
+		# The "phone call". Caddy asks authentik about every request; a 2xx
+		# means let them through, anything else means redirect to login.
+		forward_auth http://authentik-server:9000 {
+			uri /outpost.goauthentik.io/auth/caddy
+			# Passed on to the app so it can know who the user is. Homepage
+			# ignores these, but the next app behind Caddy probably won't.
+			copy_headers X-Authentik-Username X-Authentik-Groups X-Authentik-Email X-Authentik-Name X-Authentik-Uid X-Authentik-Jwt X-Authentik-Meta-Jwks X-Authentik-Meta-Outpost X-Authentik-Meta-Provider X-Authentik-Meta-App X-Authentik-Meta-Version
+			trusted_proxies private_ranges
+		}
+		reverse_proxy http://homepage:3000
+	}
+}

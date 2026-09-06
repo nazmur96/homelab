@@ -1,0 +1,32 @@
+# Caddy: the reverse proxy that can ask "is this person allowed?"
+#
+# Why it exists: tailscale serve is a pipe -- request in, request out, no
+# decision. Homepage has no login of its own (no users, no password field), so
+# the only way to protect it is a guard in front that Homepage never sees.
+# That guard is this.
+#
+# It takes over 127.0.0.1:3001, the port tailscale serve already points at, so
+# serve.sh does not change. Homepage stops publishing a port entirely: after
+# this, the ONLY route to Homepage is through Caddy.
+services:
+  caddy:
+    image: docker.io/library/caddy:2.11.4-alpine
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      edge:
+        aliases: [caddy]
+
+networks:
+  edge:
+    external: true
+
+volumes:
+  caddy_data:
+  caddy_config:
