@@ -1,0 +1,32 @@
+- Agent Brain:
+    - Graphiti MCP:
+        icon: mdi-brain
+        href: https://agent-brain-01.tail8cb9b0.ts.net:8443
+        description: Knowledge graph MCP - tailnet only
+        server: local-docker
+        container: agent-brain-graphiti-1
+    - Claude Chat MCP:
+        icon: mdi-message-processing
+        href: https://agent-brain-01.tail8cb9b0.ts.net
+        description: PUBLIC via Tailscale Funnel
+        server: local-docker
+        container: agent-brain-claude-chat-1
+    - FalkorDB:
+        icon: mdi-graph
+        description: Graph database backing agent-brain
+        server: local-docker
+        container: agent-brain-falkordb-1
+
+- Infrastructure:
+    - Hetzner Cloud:
+        icon: mdi-server
+        href: https://console.hetzner.cloud
+        description: VPS console - 2 vCPU / 4GB / 40GB
+    - Tailscale:
+        icon: mdi-lan-connect
+        href: https://login.tailscale.com/admin/machines
+        description: Tailnet admin - tail8cb9b0.ts.net
+    - GitHub:
+        icon: mdi-github
+        href: https://github.com/nazmur96
+        description: Source of truth

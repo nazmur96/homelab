@@ -1,0 +1,4 @@
+# Named "local-docker" and referenced by services.yaml.
+# This is the SERVER's socket, which is the whole point of running here.
+local-docker:
+  socket: /var/run/docker.sock

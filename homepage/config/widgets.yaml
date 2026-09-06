@@ -1,0 +1,8 @@
+- resources:
+    cpu: true
+    memory: true
+- datetime:
+    text_size: xl
+    format:
+      dateStyle: short
+      timeStyle: short

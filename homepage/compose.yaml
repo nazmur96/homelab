@@ -1,0 +1,30 @@
+# Homepage: the single index for everything on this host.
+#
+# Placement: this runs on the server, not the laptop, because a dashboard for
+# infrastructure is worth least at exactly the moment you cannot reach it.
+#
+# Networking: bound to 127.0.0.1 ONLY. It is never published on 0.0.0.0.
+# `tailscale serve` fronts it with a real Let's Encrypt cert and restricts it
+# to the tailnet -- see serve.sh. Port 443 on this host is already taken by a
+# PUBLIC Funnel for the claude-chat MCP, so Homepage deliberately does not
+# live at the root URL.
+#
+# Version is pinned. `:latest` means a `docker compose pull` silently changes
+# what you are running, which is the same drift class as an imperative install.
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:v2.2.0
+    container_name: homepage
+    restart: unless-stopped
+    environment:
+      # Homepage refuses requests whose Host header is not listed here.
+      # This is the hostname the BROWSER uses, so it is the MagicDNS name.
+      HOMEPAGE_ALLOWED_HOSTS: "agent-brain-01.tail8cb9b0.ts.net:3001,agent-brain-01.tail8cb9b0.ts.net,localhost:3001"
+    ports:
+      - "127.0.0.1:3001:3000"
+    volumes:
+      # Not :ro -- Homepage writes its logs under config/.
+      - ./config:/app/config
+      # Read-only, but still grants broad visibility into the Docker daemon.
+      # Hardening step for later: put a socket-proxy in front of this.
+      - /var/run/docker.sock:/var/run/docker.sock:ro

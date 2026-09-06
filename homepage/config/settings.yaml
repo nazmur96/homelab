@@ -1,0 +1,11 @@
+title: Homelab
+theme: dark
+color: slate
+headerStyle: boxed
+layout:
+  Agent Brain:
+    style: row
+    columns: 3
+  Infrastructure:
+    style: row
+    columns: 3
