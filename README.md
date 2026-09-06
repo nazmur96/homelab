@@ -17,3 +17,12 @@ to a live config means that rule was broken.
     cd /opt/homelab/homepage
     sudo docker compose up -d
     ./serve.sh
+
+## tailscale serve
+
+`serve.sh` declares the full proxy/exposure config. Run it after any change:
+
+    cd /opt/homelab && ./serve.sh
+
+Serve state lives in the tailscaled daemon, not on disk, so this script is the
+only record of it. Only port 443 is a public Funnel.
