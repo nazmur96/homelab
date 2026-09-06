@@ -25,6 +25,14 @@
         server: local-docker
         container: authentik-server-1
 
+- Apps:
+    - Linkwarden:
+        icon: mdi-bookmark-multiple
+        href: https://management-1.tail8cb9b0.ts.net:3002
+        description: Bookmarks and page archiving
+        server: local-docker
+        container: linkwarden
+
 - Infrastructure:
     - Hetzner Cloud:
         icon: mdi-server

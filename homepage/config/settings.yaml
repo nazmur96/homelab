@@ -3,6 +3,9 @@ theme: dark
 color: slate
 headerStyle: boxed
 layout:
+  Apps:
+    style: row
+    columns: 3
   Identity:
     style: row
     columns: 3
