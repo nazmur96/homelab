@@ -46,3 +46,36 @@ server and are passed with `--env-file`. SOPS + age is the eventual target.
 
 The server pulls with a **read-only deploy key** (`~/.ssh/homelab_deploy`),
 scoped to this repo only. It cannot push and cannot reach other repos.
+
+## Identity (Authentik)
+
+Admin UI: https://management-1.tail8cb9b0.ts.net:9443 — tailnet only.
+
+`authentik/blueprints/*.yaml` is applied on startup and is the source of truth
+for Authentik's own configuration. Objects created by clicking in the UI exist
+only in Postgres; add them here or they are drift.
+
+### AWS SAML federation
+
+Log into AWS by clicking **AWS** in the Authentik application library, or:
+
+    https://management-1.tail8cb9b0.ts.net:9443/application/saml/aws/sso/binding/init/
+
+AWS never contacts this server — the browser carries a signed assertion, which
+is why a tailnet-only IdP can federate into a public cloud.
+
+**The AWS half is still imperative.** These were created with the CLI in
+account `750702271569` and are not yet in code (Terraform is the eventual home):
+
+| Resource | Value |
+|---|---|
+| IAM SAML provider | `arn:aws:iam::750702271569:saml-provider/authentik` |
+| IAM role | `arn:aws:iam::750702271569:role/AuthentikAdmin` |
+| Role policy | `AdministratorAccess` |
+| Max session | 3600s (must match the SessionDuration mapping) |
+
+Re-uploading metadata is required if the SAML signing certificate is ever
+rotated, or if the Authentik hostname changes.
+
+**Break-glass:** the `iam_main` IAM user still has its own password and access
+keys. Do not delete it — it is the way back in if Authentik is unavailable.
