@@ -1,1 +1,7 @@
-[]
+- Source of truth:
+    - homelab repo:
+        - abbr: GH
+          href: https://github.com/nazmur96/homelab
+    - NixOS config:
+        - abbr: NIX
+          href: https://github.com/nazmur96/NixOS
