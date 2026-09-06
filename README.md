@@ -79,3 +79,31 @@ rotated, or if the Authentik hostname changes.
 
 **Break-glass:** the `iam_main` IAM user still has its own password and access
 keys. Do not delete it — it is the way back in if Authentik is unavailable.
+
+## Which login each service uses, and why
+
+Three integration styles, one per service, chosen by what the app supports:
+
+| Service | Style | Why |
+|---|---|---|
+| AWS | **SAML** | AWS only accepts SAML from an external IdP |
+| Homepage | **Proxy / forward-auth** | it has no login at all, so Caddy asks on its behalf |
+| Linkwarden | **OIDC** | it speaks OIDC natively; a proxy gate would mean logging in twice |
+
+Do not put Authentik in front of an app that already handles its own users.
+Every service here keeps a break-glass path that does not depend on Authentik:
+AWS keeps the `iam_main` user, Linkwarden keeps email/password login.
+
+## Memory budget (4GB host)
+
+Linkwarden is deployed lean and is the first thing to revisit after a RAM
+upgrade:
+
+- no meilisearch (~150MB saved; search falls back to the database)
+- `mem_limit` 1g on linkwarden, 256m on its postgres
+- `ARCHIVE_TAKE_COUNT=1` and reduced buffers, because page archiving spawns
+  headless Chromium and spikes hard
+
+The caps exist so a runaway archive job is killed instead of racing Authentik
+for memory -- the kernel picks its victim by size, and unbounded that could be
+the identity provider.
