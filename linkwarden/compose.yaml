@@ -1,0 +1,54 @@
+# Linkwarden: bookmark manager with page archiving.
+#
+# Adapted from upstream with deliberate differences for a 4GB host:
+#
+#   1. NO meilisearch. Upstream runs it for full-text search over archived
+#      page content; it costs ~150MB and Linkwarden degrades to database
+#      search without it. Add it back after the RAM upgrade -- it is one
+#      service block and a MEILI_HOST variable.
+#
+#   2. Hard mem_limit on both services. Linkwarden spawns headless Chromium
+#      to archive pages, which spikes hard. Without a cap, a runaway archive
+#      job would race Authentik for memory and the kernel would pick a victim
+#      by size -- which could be your identity provider. With a cap, the
+#      kernel kills Linkwarden instead and restart:unless-stopped brings it
+#      back. Contained failure beats a fair fight.
+#
+#   3. State in /var/lib/linkwarden, not ./pgdata and ./data. Upstream writes
+#      into the compose directory, which here is a git working tree.
+#
+#   4. Loopback-only port. tailscale serve fronts it on :3002.
+#
+# Login: Authentik OIDC (provider pk=3) with local email/password kept
+# enabled as the break-glass path. Note this is NOT behind Caddy forward-auth
+# -- Linkwarden has its own login, so a proxy gate would mean logging in twice.
+services:
+  postgres:
+    image: docker.io/library/postgres:16-alpine
+    container_name: linkwarden-postgres
+    restart: unless-stopped
+    env_file: [/etc/linkwarden/secrets.env]
+    mem_limit: 256m
+    volumes:
+      - /var/lib/linkwarden/pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  linkwarden:
+    image: ghcr.io/linkwarden/linkwarden:v2.16.2
+    container_name: linkwarden
+    restart: unless-stopped
+    depends_on:
+      postgres: {condition: service_healthy}
+    env_file: [/etc/linkwarden/secrets.env]
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres
+    mem_limit: 1g
+    ports:
+      - "127.0.0.1:3002:3000"
+    volumes:
+      - /var/lib/linkwarden/data:/data/data
