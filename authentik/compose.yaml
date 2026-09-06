@@ -1,0 +1,91 @@
+# Authentik: the identity provider. One login in front of everything else.
+#
+# Adapted from the official https://goauthentik.io/docker-compose.yml for
+# 2026.8.1. Four deliberate differences, all in the direction of exposing less:
+#
+#   1. Ports bind to 127.0.0.1 only. Upstream publishes 9000/9443 on 0.0.0.0,
+#      which puts the login page on every network the host touches. Here
+#      `tailscale serve` is the only way in, and it is tailnet-only -- see
+#      ../serve.sh. We publish just HTTP internally because serve terminates
+#      TLS with a real Let's Encrypt cert; Authentik's own 9443 is redundant.
+#
+#   2. Secrets come from /etc/authentik/secrets.env, not ./.env. This directory
+#      is a git repo; an .env beside the compose file is one `git add -A` away
+#      from being committed. Same convention as /etc/agent-brain/secrets.env.
+#
+#   3. State lives in /var/lib/authentik, not ./data. Upstream puts runtime
+#      data next to the config, which here would mean Authentik writing into a
+#      git working tree.
+#
+#   4. The worker does NOT get `user: root` + /var/run/docker.sock. Upstream
+#      grants that so Authentik can manage outpost containers for services on
+#      other hosts. Root + the docker socket is effectively root on the host,
+#      and nothing here needs it yet -- the embedded outpost runs inside the
+#      server container. Add both lines back if you ever deploy a separate
+#      Docker outpost.
+#
+# Placement: this runs on management-1 rather than in Kubernetes on purpose.
+# The thing you need in order to fix the cluster must not live in the cluster.
+services:
+  postgresql:
+    image: docker.io/library/postgres:16-alpine
+    restart: unless-stopped
+    env_file: [/etc/authentik/secrets.env]
+    environment:
+      POSTGRES_DB: ${PG_DB:-authentik}
+      POSTGRES_USER: ${PG_USER:-authentik}
+      POSTGRES_PASSWORD: ${PG_PASS:?database password required}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  server:
+    image: ghcr.io/goauthentik/server:2026.8.1
+    command: server
+    restart: unless-stopped
+    depends_on:
+      postgresql: {condition: service_healthy}
+    env_file: [/etc/authentik/secrets.env]
+    environment:
+      AUTHENTIK_POSTGRESQL__HOST: postgresql
+      AUTHENTIK_POSTGRESQL__NAME: ${PG_DB:-authentik}
+      AUTHENTIK_POSTGRESQL__USER: ${PG_USER:-authentik}
+      AUTHENTIK_POSTGRESQL__PASSWORD: ${PG_PASS}
+      AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?secret key required}
+      # tailscale serve proxies from loopback; trust its forwarded headers so
+      # Authentik builds https:// URLs instead of http:// ones.
+      AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS: "127.0.0.0/8,::1/128"
+    ports:
+      - "127.0.0.1:9000:9000"
+    shm_size: 512mb
+    volumes:
+      - /var/lib/authentik/data:/data
+      - /var/lib/authentik/custom-templates:/templates
+
+  worker:
+    image: ghcr.io/goauthentik/server:2026.8.1
+    command: worker
+    restart: unless-stopped
+    depends_on:
+      postgresql: {condition: service_healthy}
+    env_file: [/etc/authentik/secrets.env]
+    environment:
+      AUTHENTIK_POSTGRESQL__HOST: postgresql
+      AUTHENTIK_POSTGRESQL__NAME: ${PG_DB:-authentik}
+      AUTHENTIK_POSTGRESQL__USER: ${PG_USER:-authentik}
+      AUTHENTIK_POSTGRESQL__PASSWORD: ${PG_PASS}
+      AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?secret key required}
+    shm_size: 512mb
+    volumes:
+      - /var/lib/authentik/data:/data
+      - /var/lib/authentik/certs:/certs
+      - /var/lib/authentik/custom-templates:/templates
+
+volumes:
+  database:
+    driver: local
