@@ -32,6 +32,12 @@
         description: Bookmarks and page archiving
         server: local-docker
         container: linkwarden
+    - Vaultwarden:
+        icon: mdi-shield-key
+        href: https://management-1.tail8cb9b0.ts.net:3003
+        description: Password vault - own login, NOT behind SSO
+        server: local-docker
+        container: vaultwarden
 
 - Infrastructure:
     - Hetzner Cloud:

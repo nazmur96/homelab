@@ -1,0 +1,9 @@
+[Unit]
+Description=Vaultwarden backup
+Documentation=https://github.com/nazmur96/homelab
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/homelab/vaultwarden/backup.sh

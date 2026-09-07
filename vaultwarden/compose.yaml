@@ -1,0 +1,61 @@
+# Vaultwarden: self-hosted Bitwarden-compatible password server.
+#
+# Deliberate choices, and why:
+#
+#   1. NOT behind Caddy forward-auth, and NOT an Authentik OIDC client.
+#      This is the break-glass vault. The password that fixes Authentik
+#      cannot live behind Authentik. Vaultwarden also has no OIDC support
+#      in the free build, and the mobile/browser clients speak the
+#      Bitwarden API directly -- they cannot complete a proxy login flow.
+#      Its own master password is the only gate, which is correct here:
+#      the vault contents are end-to-end encrypted with a key derived from
+#      that password, so the server never holds anything readable.
+#
+#   2. SQLite, not Postgres. One file, no second container, ~50MB resident.
+#      More importantly: restore is "put the file back". Under stress that
+#      matters more than any feature Postgres would add for one user.
+#
+#   3. SIGNUPS_ALLOWED starts "true" so the first account can be created,
+#      then is flipped to "false" and committed. Safe in the window because
+#      :3003 is tailnet-only -- there is no public path to the register page.
+#
+#   4. ADMIN_TOKEN is an Argon2 PHC hash in /etc/vaultwarden/secrets.env,
+#      not a plaintext token and not in git. A plaintext token would be
+#      compared in constant time but stored readable in the env of a
+#      running container, where `docker inspect` prints it.
+#
+#   5. Loopback-only port. tailscale serve fronts it on :3003 with real TLS,
+#      which the Bitwarden web vault requires -- WebCrypto is unavailable on
+#      plain HTTP, so an http:// deployment cannot even unlock.
+#
+# Backups: vaultwarden/backup.sh, nightly via vaultwarden-backup.timer.
+# Restore is PROVEN by vaultwarden/restore-test.sh, not assumed.
+services:
+  vaultwarden:
+    image: docker.io/vaultwarden/server:1.37.2-alpine
+    container_name: vaultwarden
+    restart: unless-stopped
+    env_file: [/etc/vaultwarden/secrets.env]
+    environment:
+      # Must match the tailscale serve URL exactly, port included. Vaultwarden
+      # uses this as the WebAuthn relying-party origin; a mismatch silently
+      # breaks hardware-key 2FA later, long after it would be easy to connect
+      # to this line.
+      DOMAIN: https://management-1.tail8cb9b0.ts.net:3003
+      SIGNUPS_ALLOWED: "true"
+      INVITATIONS_ALLOWED: "false"
+      SHOW_PASSWORD_HINT: "false"
+      PASSWORD_ITERATIONS: "600000"
+      LOG_LEVEL: warn
+      EXTENDED_LOGGING: "true"
+    mem_limit: 256m
+    ports:
+      - "127.0.0.1:3003:80"
+    volumes:
+      - /var/lib/vaultwarden/data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/alive >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s

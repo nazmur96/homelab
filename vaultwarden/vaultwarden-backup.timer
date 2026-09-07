@@ -1,0 +1,13 @@
+[Unit]
+Description=Nightly Vaultwarden backup
+
+[Timer]
+OnCalendar=*-*-* 03:17:00
+RandomizedDelaySec=300
+# If the server was off at 03:17, run on next boot rather than skipping the
+# day. A backup schedule that silently skips is the same failure as no
+# schedule, just harder to notice.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

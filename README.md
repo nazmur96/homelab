@@ -10,6 +10,9 @@ beside a live config means that rule was broken.
 |---|---|---|
 | homepage | https://management-1.tail8cb9b0.ts.net:3001 | tailnet only |
 | agent-brain (graphiti) | https://management-1.tail8cb9b0.ts.net:8443 | tailnet only |
+| authentik | https://management-1.tail8cb9b0.ts.net:9443 | tailnet only |
+| linkwarden | https://management-1.tail8cb9b0.ts.net:3002 | tailnet only |
+| vaultwarden | https://management-1.tail8cb9b0.ts.net:3003 | tailnet only |
 | agent-brain (claude-chat) | https://management-1.tail8cb9b0.ts.net | **PUBLIC** (Funnel) |
 
 ## The workflow
@@ -89,10 +92,65 @@ Three integration styles, one per service, chosen by what the app supports:
 | AWS | **SAML** | AWS only accepts SAML from an external IdP |
 | Homepage | **Proxy / forward-auth** | it has no login at all, so Caddy asks on its behalf |
 | Linkwarden | **OIDC** | it speaks OIDC natively; a proxy gate would mean logging in twice |
+| Vaultwarden | **none — its own master password** | it is the break-glass vault; it must not depend on Authentik |
 
 Do not put Authentik in front of an app that already handles its own users.
 Every service here keeps a break-glass path that does not depend on Authentik:
 AWS keeps the `iam_main` user, Linkwarden keeps email/password login.
+
+## Passwords (Vaultwarden)
+
+https://management-1.tail8cb9b0.ts.net:3003 — tailnet only, **not** behind SSO.
+
+Use the official Bitwarden clients (browser extension, phone, desktop) and
+point them at that URL as a self-hosted server. The encryption happens in the
+client; the server only ever stores encrypted blobs.
+
+**Why it is not behind Authentik.** It is the break-glass vault. The password
+that fixes Authentik cannot live behind Authentik. The Bitwarden clients also
+speak the API directly and cannot complete a proxy login flow.
+
+**Two credentials do not live here, and must not:**
+
+| Credential | Lives in | Because |
+|---|---|---|
+| Tailscale login (Google/GitHub) | KeePassXC | reaching this vault requires the tailnet |
+| Vaultwarden master password | KeePassXC | it is the key to everything else |
+
+Everything else goes in Vaultwarden. `~/Passwords.kdbx` shrinks to about five
+bootstrap credentials and stops being a daily tool.
+
+### Backups
+
+A password vault you cannot restore is worse than no vault, because you will
+delete the copies elsewhere and trust it.
+
+| What | Where | When |
+|---|---|---|
+| nightly snapshot | `/var/backups/vaultwarden`, 14 kept | `vaultwarden-backup.timer`, 03:17 UTC |
+| offsite copy | laptop `~/backups/vaultwarden`, 10 kept | `vaultwarden/pull-backup.sh`, manual |
+
+    sudo systemctl start vaultwarden-backup.service   # take one now
+    systemctl list-timers vaultwarden-backup.timer    # when is the next
+    ~/orca/projects/homelab/vaultwarden/pull-backup.sh  # pull it to the laptop
+
+The nightly snapshot protects you from a mistake. It does not protect you from
+losing the server, because it is *on* the server — `pull-backup.sh` is the only
+step that does.
+
+`backup.sh` uses `sqlite3 .backup`, never `cp`. SQLite in WAL mode keeps recent
+writes in `db.sqlite3-wal`; copying the main file alone yields a database that
+opens cleanly and is missing your newest entries. It then runs
+`PRAGMA integrity_check` **on the copy** and exits non-zero on failure, so a
+corrupt archive never quietly replaces a good one.
+
+### Proving a restore
+
+    sudo /opt/homelab/vaultwarden/restore-test.sh
+
+Unpacks the newest archive into a throwaway Vaultwarden on port 3999, runs the
+migrations, and reports the user and item counts the restored server can
+actually see. Run it after any change to the backup path.
 
 ## Memory budget (4GB host)
 
