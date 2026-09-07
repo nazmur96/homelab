@@ -46,6 +46,20 @@ entries:
         - url: https://management-1.tail8cb9b0.ts.net:3002/api/v1/auth/callback/authentik
           matching_mode: strict
 
+      # MUST be declared. A blueprint is a full update, not a patch: any field
+      # left out is reset to the serializer default, and the default for
+      # grant_types is empty. An empty list means the token endpoint rejects
+      # every exchange with "Invalid grant_type for provider" -- which surfaces
+      # to the user as a generic OAUTH_CALLBACK_ERROR: invalid_request, naming
+      # nothing. Adding a blueprint for an existing provider silently removed
+      # these; that is the trap this comment exists to stop.
+      #
+      # Only these two. client_credentials and password are for machine and
+      # legacy logins that Linkwarden never performs.
+      grant_types:
+        - authorization_code
+        - refresh_token
+
       # Linkwarden keys accounts on email, so `sub` must be the email address.
       # With the default (hashed user id) an existing local account would not
       # be recognised as the same person and SSO would create a duplicate.
