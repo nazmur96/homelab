@@ -35,7 +35,16 @@ services:
     image: docker.io/vaultwarden/server:1.37.2-alpine
     container_name: vaultwarden
     restart: unless-stopped
-    env_file: [/etc/vaultwarden/secrets.env]
+    # `format: raw` is NOT cosmetic. Docker Compose interpolates $VAR inside
+    # env_file by default, and an Argon2 PHC string is nothing but dollar
+    # signs: $argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>. Without raw, every
+    # $-segment is expanded as an undefined variable and the container
+    # receives a mangled token -- the admin page then rejects the real one,
+    # with no error anywhere pointing at compose. Verified by reading
+    # `docker inspect`, not by trusting a clean `up -d`.
+    env_file:
+      - path: /etc/vaultwarden/secrets.env
+        format: raw
     environment:
       # Must match the tailscale serve URL exactly, port included. Vaultwarden
       # uses this as the WebAuthn relying-party origin; a mismatch silently
