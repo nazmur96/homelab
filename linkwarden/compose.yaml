@@ -47,6 +47,28 @@ services:
     env_file: [/etc/linkwarden/secrets.env]
     environment:
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres
+
+      # --- OIDC login. Not secret, so it belongs here and not in secrets.env.
+      # Only AUTHENTIK_CLIENT_ID / _SECRET / NEXTAUTH_SECRET are secrets.
+      #
+      # NO TRAILING SLASH on the issuer. next-auth appends
+      # "/.well-known/openid-configuration" verbatim, so a trailing slash
+      # produces a double slash and Authentik answers 404. The failure surfaces
+      # as "expected 200 OK, got: 404 Not Found" in the Linkwarden log and a
+      # generic error in the browser -- nothing names the slash. This was wrong
+      # from first deploy and went unnoticed because nobody used the SSO button.
+      AUTHENTIK_ISSUER: https://management-1.tail8cb9b0.ts.net:9443/application/o/linkwarden
+      AUTHENTIK_CUSTOM_NAME: Authentik
+
+      # Must match the browser URL exactly. Authentik's registered redirect_uri
+      # is derived from this; the two are declared in two repos and must agree.
+      NEXTAUTH_URL: https://management-1.tail8cb9b0.ts.net:3002/api/v1/auth
+
+      NEXT_PUBLIC_AUTHENTIK_ENABLED: "true"
+      # Local email/password stays on as the break-glass path -- Linkwarden must
+      # not become unreachable because Authentik is down.
+      NEXT_PUBLIC_CREDENTIALS_ENABLED: "true"
+      NEXT_PUBLIC_DISABLE_REGISTRATION: "true"
     mem_limit: 1g
     ports:
       - "127.0.0.1:3002:3000"
