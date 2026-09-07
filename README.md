@@ -58,6 +58,24 @@ Admin UI: https://management-1.tail8cb9b0.ts.net:9443 — tailnet only.
 for Authentik's own configuration. Objects created by clicking in the UI exist
 only in Postgres; add them here or they are drift.
 
+| Blueprint | Covers |
+|---|---|
+| `aws-saml.yaml` | AWS SAML federation |
+| `linkwarden-oidc.yaml` | Linkwarden OIDC provider + application |
+| *(none yet)* | **Homepage proxy provider -- still database-only** |
+
+Applying a blueprint to a running instance *adopts* matching objects rather
+than duplicating them, so these were written by reading the live database
+first and are a no-op against it. Client secrets are referenced as `!Env BP_*`
+and live in `/etc/authentik/secrets.env`; a client secret in git is a
+published secret.
+
+Recreating Authentik needs the env file, because compose.yaml interpolates
+`${PG_PASS}` and `${AUTHENTIK_SECRET_KEY}`:
+
+    ssh mgmt 'sudo docker compose --env-file /etc/authentik/secrets.env \
+      -f /opt/homelab/authentik/compose.yaml up -d server worker'
+
 ### AWS SAML federation
 
 Log into AWS by clicking **AWS** in the Authentik application library, or:
