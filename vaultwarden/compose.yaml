@@ -15,9 +15,9 @@
 #      More importantly: restore is "put the file back". Under stress that
 #      matters more than any feature Postgres would add for one user.
 #
-#   3. SIGNUPS_ALLOWED starts "true" so the first account can be created,
-#      then is flipped to "false" and committed. Safe in the window because
-#      :3003 is tailnet-only -- there is no public path to the register page.
+#   3. SIGNUPS_ALLOWED is "false". It was "true" only for the minutes it took
+#      to create the one account, and that window was safe because :3003 is
+#      tailnet-only -- there is never a public path to the register page.
 #
 #   4. ADMIN_TOKEN is an Argon2 PHC hash in /etc/vaultwarden/secrets.env,
 #      not a plaintext token and not in git. A plaintext token would be
@@ -51,7 +51,7 @@ services:
       # breaks hardware-key 2FA later, long after it would be easy to connect
       # to this line.
       DOMAIN: https://management-1.tail8cb9b0.ts.net:3003
-      SIGNUPS_ALLOWED: "true"
+      SIGNUPS_ALLOWED: "false"
       INVITATIONS_ALLOWED: "false"
       SHOW_PASSWORD_HINT: "false"
       PASSWORD_ITERATIONS: "600000"
