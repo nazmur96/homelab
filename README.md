@@ -93,7 +93,7 @@ account `750702271569` and are not yet in code (Terraform is the eventual home):
 | IAM SAML provider | `arn:aws:iam::750702271569:saml-provider/authentik` |
 | IAM role | `arn:aws:iam::750702271569:role/AuthentikAdmin` |
 | Role policy | `AdministratorAccess` |
-| Max session | 3600s (must match the SessionDuration mapping) |
+| Max session | 14400s / four hours (must match the SessionDuration mapping) |
 
 Re-uploading metadata is required if the SAML signing certificate is ever
 rotated, or if the Authentik hostname changes.

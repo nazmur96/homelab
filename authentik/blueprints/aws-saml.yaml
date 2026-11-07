@@ -49,9 +49,9 @@ entries:
       name: AWS SessionDuration
     attrs:
       saml_name: https://aws.amazon.com/SAML/Attributes/SessionDuration
-      # Must not exceed the role's MaxSessionDuration (3600s as created).
+      # Must not exceed the role's MaxSessionDuration (14400s / four hours).
       expression: |
-        return "3600"
+        return "14400"
 
   - id: provider-aws
     model: authentik_providers_saml.samlprovider
