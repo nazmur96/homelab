@@ -2,7 +2,7 @@
 
 **My management services as version-controlled configuration: Docker Compose, Authentik identity blueprints, access routing and backup/recovery scripts.**
 
-[Architecture guide](https://github.com/nazmur96/workstation-architecture) · [NixOS workstation](https://github.com/nazmur96/NixOS) · [DevOps learning projects](https://github.com/nazmur96/codex-k8s-projects)
+[Architecture guide](https://github.com/nazmur96/workstation-architecture) · [NixOS workstation](https://github.com/nazmur96/NixOS) · [DevOps learning projects](https://github.com/nazmur96/devops-sre-projects)
 
 This public repository documents my own environment. Hostnames and service paths refer to that environment; adapt them before reuse. Credential values and runtime data are kept outside Git.
 
