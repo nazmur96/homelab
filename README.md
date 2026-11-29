@@ -1,4 +1,21 @@
-# homelab
+# Declarative Homelab
+
+**My management services as version-controlled configuration: Docker Compose, Authentik identity blueprints, access routing and backup/recovery scripts.**
+
+[Architecture guide](https://github.com/nazmur96/workstation-architecture) · [NixOS workstation](https://github.com/nazmur96/NixOS) · [DevOps learning projects](https://github.com/nazmur96/codex-k8s-projects)
+
+This public repository documents my own environment. Hostnames and service paths refer to that environment; adapt them before reuse. Credential values and runtime data are kept outside Git.
+
+## What is here
+
+| Area | Configuration and notes |
+| :--- | :--- |
+| Identity | [Authentik](https://github.com/nazmur96/homelab/tree/main/authentik): Compose and declarative SAML/OIDC/proxy blueprints |
+| Dashboard and access | [Homepage](https://github.com/nazmur96/homelab/tree/main/homepage), [Caddy](https://github.com/nazmur96/homelab/tree/main/caddy) and [routing script](https://github.com/nazmur96/homelab/blob/main/serve.sh) |
+| Bookmarks | [Linkwarden](https://github.com/nazmur96/homelab/tree/main/linkwarden) with identity-provider integration |
+| Password service and recovery | [Vaultwarden](https://github.com/nazmur96/homelab/tree/main/vaultwarden): Compose, bootstrap, backups and restore tests |
+
+## Environment and operating guide
 
 Declarative state for `management-1` (Hetzner Cloud, 2 vCPU / 4GB / 40GB).
 
