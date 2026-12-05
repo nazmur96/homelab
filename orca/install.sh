@@ -77,7 +77,7 @@ for agent in codex claude; do
   agent_path="$install_dir/bin/$agent"
   if [[ ! -e $agent_link && ! -L $agent_link ]]; then
     ln -sT "$agent_path" "$agent_link"
-  elif [[ $(readlink -f "$agent_link") != "$agent_path" ]]; then
+  elif [[ $(readlink -f "$agent_link") != "$(readlink -f "$agent_path")" ]]; then
     echo "$agent_link already points to a different installation." >&2
     exit 1
   fi
