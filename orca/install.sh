@@ -38,6 +38,15 @@ elif [[ ! -f $install_dir/.versions || $(cat "$install_dir/.versions") != "$vers
   exit 1
 fi
 
+codex_link=/usr/local/bin/codex
+# Orca terminals can start a login shell that rebuilds PATH from the system defaults.
+if [[ ! -e $codex_link && ! -L $codex_link ]]; then
+  ln -sT "$install_dir/bin/codex" "$codex_link"
+elif [[ $(readlink -f "$codex_link") != "$install_dir/bin/codex" ]]; then
+  echo "$codex_link already points to a different Codex installation." >&2
+  exit 1
+fi
+
 systemd-sysusers --inline 'u orca-server - "Orca automation" /var/lib/orca-server /usr/sbin/nologin'
 install -m 0644 "$config_dir/orca-server.service" /etc/systemd/system/orca-server.service
 systemd-analyze verify /etc/systemd/system/orca-server.service
