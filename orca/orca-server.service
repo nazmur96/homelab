@@ -1,0 +1,25 @@
+[Unit]
+Description=Orca headless automation server
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+User=orca-server
+StateDirectory=orca-server
+StateDirectoryMode=0700
+RuntimeDirectory=orca-server
+RuntimeDirectoryMode=0700
+WorkingDirectory=/var/lib/orca-server
+Environment=HOME=/var/lib/orca-server
+Environment=XDG_RUNTIME_DIR=/run/orca-server
+Environment=PATH=/opt/orca-server/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/bin/bash /opt/homelab/orca/serve.sh
+Restart=on-failure
+RestartSec=10s
+MemoryHigh=768M
+MemoryMax=1G
+NoNewPrivileges=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

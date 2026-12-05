@@ -32,6 +32,7 @@
 # Restore is PROVEN by vaultwarden/restore-test.sh, not assumed.
 services:
   vaultwarden:
+    profiles: [retired]
     image: docker.io/vaultwarden/server:1.37.2-alpine
     container_name: vaultwarden
     restart: unless-stopped

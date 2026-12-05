@@ -29,7 +29,7 @@ beside a live config means that rule was broken.
 | agent-brain (graphiti) | https://management-1.tail8cb9b0.ts.net:8443 | tailnet only |
 | authentik | https://management-1.tail8cb9b0.ts.net:9443 | tailnet only |
 | linkwarden | https://management-1.tail8cb9b0.ts.net:3002 | tailnet only |
-| vaultwarden | https://management-1.tail8cb9b0.ts.net:3003 | tailnet only |
+| Orca | Tailscale address, port 6768 | tailnet only |
 | agent-brain (claude-chat) | https://management-1.tail8cb9b0.ts.net | **PUBLIC** (Funnel) |
 
 ## The workflow
@@ -127,13 +127,25 @@ Three integration styles, one per service, chosen by what the app supports:
 | AWS | **SAML** | AWS only accepts SAML from an external IdP |
 | Homepage | **Proxy / forward-auth** | it has no login at all, so Caddy asks on its behalf |
 | Linkwarden | **OIDC** | it speaks OIDC natively; a proxy gate would mean logging in twice |
-| Vaultwarden | **none — its own master password** | it is the break-glass vault; it must not depend on Authentik |
 
 Do not put Authentik in front of an app that already handles its own users.
 Every service here keeps a break-glass path that does not depend on Authentik:
 AWS keeps the `iam_main` user, Linkwarden keeps email/password login.
 
-## Passwords (Vaultwarden)
+## Orca
+
+Run `sudo bash /opt/homelab/orca/install.sh` on `management-1` to install the pinned Linux releases of headless Orca and Codex and enable `orca-server.service`. The service runs under its own user and binds to the host's Tailscale IPv4 address. Its workspace and Orca profile are under `/var/lib/orca-server`.
+
+```sh
+systemctl is-active orca-server.service
+sudo -u orca-server -H env XDG_RUNTIME_DIR=/run/orca-server /opt/orca-server/bin/orca-ide pair --mobile --address "$(tailscale ip -4)"
+```
+
+## Vaultwarden recovery reference
+
+Vaultwarden is retired. Its Compose configuration is retained under the `retired` profile along with the backup and restore scripts. The vault data is in `/var/lib/vaultwarden/data` and the existing snapshots are in `/var/backups/vaultwarden`.
+
+The following notes describe the former deployment and its recovery paths.
 
 https://management-1.tail8cb9b0.ts.net:3003 — tailnet only, **not** behind SSO.
 
