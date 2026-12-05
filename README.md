@@ -134,7 +134,7 @@ AWS keeps the `iam_main` user, Linkwarden keeps email/password login.
 
 ## Orca
 
-Run `sudo bash /opt/homelab/orca/install.sh` on `management-1` to install the pinned Linux releases of headless Orca and Codex and enable `orca-server.service`. The service runs under its own user and binds to the host's Tailscale IPv4 address. Its workspace and Orca profile are under `/var/lib/orca-server`.
+Run `sudo bash /opt/homelab/orca/install.sh` on `management-1` to install the pinned Linux releases of headless Orca, Codex, and Claude Code and enable `orca-server.service`. The service runs under its own user and binds to the host's Tailscale IPv4 address. Its workspace and Orca profile are under `/var/lib/orca-server`.
 
 ```sh
 systemctl is-active orca-server.service

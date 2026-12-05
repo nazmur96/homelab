@@ -12,6 +12,8 @@ orca_release=v1.4.291
 orca_sha256=e12ddca09642f198cfcf5cfc30a96a14643a9412b7649c86b496dafd8338d633
 codex_release=rust-v0.174.0
 codex_sha256=f724403204e9c42ce4d4f7d4a3de15b1d7aadb267cd0dd86e1f8d6e6da54aca1
+claude_release=2.1.332
+claude_sha256=a2df1f41bb00250992926420d0063f89b127cb81abdd284dbefb80c50ff1d026
 versions="Orca $orca_release, Codex $codex_release"
 
 if [[ ! -e $install_dir ]]; then
@@ -38,14 +40,35 @@ elif [[ ! -f $install_dir/.versions || $(cat "$install_dir/.versions") != "$vers
   exit 1
 fi
 
-codex_link=/usr/local/bin/codex
-# Orca terminals can start a login shell that rebuilds PATH from the system defaults.
-if [[ ! -e $codex_link && ! -L $codex_link ]]; then
-  ln -sT "$install_dir/bin/codex" "$codex_link"
-elif [[ $(readlink -f "$codex_link") != "$install_dir/bin/codex" ]]; then
-  echo "$codex_link already points to a different Codex installation." >&2
-  exit 1
+claude_bin="$install_dir/libexec/claude"
+if [[ ! -e $claude_bin ]]; then
+  (
+    install -d -m 0755 "$install_dir/libexec"
+    claude_download=$(mktemp "$install_dir/libexec/claude.XXXXXXXX")
+    trap 'if [[ -f $claude_download ]]; then unlink "$claude_download"; fi' EXIT
+    curl --fail --silent --show-error --location --retry 2 \
+      "https://downloads.claude.ai/claude-code-releases/$claude_release/linux-x64/claude" \
+      --output "$claude_download"
+    printf '%s  %s\n' "$claude_sha256" "$claude_download" | sha256sum --check
+    chmod 0755 "$claude_download"
+    mv -T -- "$claude_download" "$claude_bin"
+  )
+else
+  printf '%s  %s\n' "$claude_sha256" "$claude_bin" | sha256sum --check
 fi
+install -m 0755 "$config_dir/claude.sh" "$install_dir/bin/claude"
+
+# Orca terminals can start a login shell that rebuilds PATH from the system defaults.
+for agent in codex claude; do
+  agent_link="/usr/local/bin/$agent"
+  agent_path="$install_dir/bin/$agent"
+  if [[ ! -e $agent_link && ! -L $agent_link ]]; then
+    ln -sT "$agent_path" "$agent_link"
+  elif [[ $(readlink -f "$agent_link") != "$agent_path" ]]; then
+    echo "$agent_link already points to a different installation." >&2
+    exit 1
+  fi
+done
 
 systemd-sysusers --inline 'u orca-server - "Orca automation" /var/lib/orca-server /usr/sbin/nologin'
 install -m 0644 "$config_dir/orca-server.service" /etc/systemd/system/orca-server.service
